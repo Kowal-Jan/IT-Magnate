@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><link rel="icon" href="data:,"><title>IT-Магнат</title>
+<style>*{margin:0;touch-action:none;user-select:none}body{background:#0b0b26;overflow:hidden}canvas{width:100vw;height:100dvh;display:block}#loading{position:absolute;inset:0;display:grid;place-content:center;color:#44f6e1;background:#0b0b26;font:bold 20px monospace;pointer-events:none}</style>
+</head>
+<body>
+<canvas id="game" tabindex="0"></canvas><div id="loading">IT-МАГНАТ</div>
+<script src="Build/Web.loader.js"></script><script>
+document.oncontextmenu=e=>false;
+const surface=document.querySelector('canvas');
+for(const kind of ['touchstart','touchend','touchcancel','touchmove']){
+ window.addEventListener(kind,e=>{
+  if(e.target!==surface)return;
+  e.stopImmediatePropagation();e.preventDefault();
+  if(kind==='touchmove'||e.touches.length>1)return;
+  const point=e.changedTouches[0],down=kind==='touchstart';
+  const fire=type=>surface.dispatchEvent(new MouseEvent(type,{bubbles:true,cancelable:true,clientX:point.clientX,clientY:point.clientY,button:0,buttons:down?1:0,view:window}));
+  if(down){surface.focus();fire('mousemove')}
+  fire(down?'mousedown':'mouseup');
+ },{capture:true,passive:false});
+}
+let gameInstance,sdk,ready=false,playing=false,local=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+function send(method,arg=''){gameInstance?.SendMessage('Game',method,arg)}
+function bind(){if(!ready||!gameInstance)return;
+ if(local){send('Platform','demo');return}
+ if(!sdk)return;
+ sdk.features.LoadingAPI?.ready();
+ send('Platform','online');
+ if(playing)sdk.features.GameplayAPI?.start();
+ sdk.getPlayer().then(p=>{if(p.isAuthorized())send('UserName',p.getName())}).catch(console.warn);
+ sdk.on('game_api_pause',()=>send('Suspend','1'));
+ sdk.on('game_api_resume',()=>send('Suspend','0'));
+}
+if(!local){let s=document.createElement('script');s.src='/sdk.js';s.onload=()=>YaGames.init().then(x=>{sdk=x;bind()}).catch(console.warn);document.head.append(s)}
+window.neonEvent=code=>{
+ if(code===0){ready=true;bind();return}
+ if(code===1||code===2){playing=code===1;if(sdk)sdk.features.GameplayAPI?.[playing?'start':'stop']();return}
+ if(!sdk){send('AdResult','0');return}
+ let granted=false,done=false;
+ function finish(){if(!done){done=true;send('AdResult',granted?'1':'0')}}
+ if(code===4){
+  try{sdk.adv.showFullscreenAdv({callbacks:{onClose:finish,onOffline:finish,onError:finish}})}catch(e){finish()}
+  return
+ }
+ try{sdk.adv.showRewardedVideo({callbacks:{onRewarded:()=>granted=true,onClose:finish,onError:finish}})}catch(e){finish()}
+};
+const loading=document.getElementById('loading');
+createUnityInstance(document.querySelector('canvas'),{dataUrl:'Build/Web.data',frameworkUrl:'Build/Web.framework.js',codeUrl:'Build/Web.wasm',streamingAssetsUrl:'StreamingAssets',companyName:'NeonDesk',productName:'IT Magnate',productVersion:'1.0',devicePixelRatio:Math.min(devicePixelRatio,2)},p=>loading.innerText='IT-МАГНАТ   '+Math.round(p*100)+'%').then(i=>{gameInstance=i;loading.remove();bind()}).catch(e=>loading.innerText=e.message||String(e));
+</script>
+</body>
+</html>

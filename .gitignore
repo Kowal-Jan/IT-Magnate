@@ -1,0 +1,22 @@
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/UserSettings/
+/Web/
+*.zip
+*.log
+*.csproj
+*.sln
+.vs/
+.idea/
+.vscode/
+*.tmp
+*.pidb
+*.unitypackage
+*.slnx
+
+# Local course references, sketches and raw recording
+/*.pptx
+/*.png
+/Yandex/vid.mp4
